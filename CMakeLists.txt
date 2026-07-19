@@ -1,206 +1,207 @@
-option(FTXUI_BUILD_DOCS "Set to ON to build docs" OFF)
-option(FTXUI_BUILD_EXAMPLES "Set to ON to build examples" OFF)
-option(FTXUI_BUILD_MODULES "Build the C++20 modules" OFF)
-option(FTXUI_BUILD_TESTS "Set to ON to build tests" OFF)
-option(FTXUI_BUILD_TESTS_FUZZER "Set to ON to enable fuzzing" OFF)
-option(FTXUI_CLANG_TIDY "Execute clang-tidy" OFF)
-option(FTXUI_DEV_WARNINGS "Enable more compiler warnings and warnings as errors" OFF)
-option(FTXUI_ENABLE_COVERAGE "Execute code coverage" OFF)
-option(FTXUI_ENABLE_INSTALL "Generate the install target" ON)
-option(FTXUI_QUIET "Set to ON for FTXUI to be quiet" OFF)
+cmake_minimum_required(VERSION 4.0)
 
-set(FTXUI_ENABLE_CCACHE_DEFAULT OFF)
-if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-  set(FTXUI_ENABLE_CCACHE_DEFAULT ON)
-endif()
-option(FTXUI_ENABLE_CCACHE "Enable ccache support" ${FTXUI_ENABLE_CCACHE_DEFAULT})
-
-if (FTXUI_ENABLE_CCACHE)
-  find_program(CCACHE_PROGRAM ccache)
-  if (CCACHE_PROGRAM)
-    set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
-    set(CMAKE_C_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
-  endif()
-endif()
-
-if (FTXUI_BUILD_MODULES)
-  cmake_minimum_required(VERSION 3.28.2)
-else()
-  cmake_minimum_required(VERSION 3.12)
-endif()
 project(ftxui
-  LANGUAGES CXX
-  VERSION 7.0.1
-  DESCRIPTION "C++ Functional Terminal User Interface."
+    VERSION 7.0.1
+    DESCRIPTION "C++ Functional Terminal User Interface."
+    LANGUAGES CXX
 )
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(WIN32)
+    enable_language(RC)
+endif()
+if(NOT DEFINED CMAKE_BUILD_TYPE AND NOT DEFINED CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE "Release")
+endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+set(CMAKE_CXX_VISIBILITY_PRESET "hidden")
+if(NOT "x${CMAKE_CXX_FLAGS}" STREQUAL "x")
+    if(MSVC)
+        string(REGEX REPLACE " [/-]W[01234] " " " CMAKE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
+    else()
+        string(REGEX REPLACE " -W(all)?(extra)? " " " CMAKE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
+        string(REGEX REPLACE " -[W]?pedantic " " " CMAKE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
+    endif()
+endif()
+string(APPEND CMAKE_CXX_FLAGS " -w ")
 
-include(cmake/ftxui_message.cmake)
-
-add_library(screen
-  include/ftxui/screen/box.hpp
-  include/ftxui/screen/cell.hpp
-  include/ftxui/screen/color.hpp
-  include/ftxui/screen/color_info.hpp
-  include/ftxui/screen/image.hpp
-  include/ftxui/screen/pixel.hpp
-  include/ftxui/screen/screen.hpp
-  include/ftxui/screen/string.hpp
-  include/ftxui/screen/surface.hpp
-  include/ftxui/util/export.hpp
-  src/ftxui/screen/box.cpp
-  src/ftxui/screen/color.cpp
-  src/ftxui/screen/color_info.cpp
-  src/ftxui/screen/surface.cpp
-  src/ftxui/screen/screen.cpp
-  src/ftxui/screen/string.cpp
-  src/ftxui/screen/terminal.cpp
-  src/ftxui/screen/util.hpp
-)
-
-add_library(dom
-  include/ftxui/dom/canvas.hpp
-  include/ftxui/dom/direction.hpp
-  include/ftxui/dom/elements.hpp
-  include/ftxui/dom/flexbox_config.hpp
-  include/ftxui/dom/node.hpp
-  include/ftxui/dom/requirement.hpp
-  include/ftxui/dom/selection.hpp
-  include/ftxui/dom/take_any_args.hpp
-  include/ftxui/util/export.hpp
-  src/ftxui/dom/automerge.cpp
-  src/ftxui/dom/selection_style.cpp
-  src/ftxui/dom/blink.cpp
-  src/ftxui/dom/bold.cpp
-  src/ftxui/dom/border.cpp
-  src/ftxui/dom/box_helper.cpp
-  src/ftxui/dom/box_helper.hpp
-  src/ftxui/dom/canvas.cpp
-  src/ftxui/dom/clear_under.cpp
-  src/ftxui/dom/color.cpp
-  src/ftxui/dom/composite_decorator.cpp
-  src/ftxui/dom/dbox.cpp
-  src/ftxui/dom/dim.cpp
-  src/ftxui/dom/flex.cpp
-  src/ftxui/dom/flexbox.cpp
-  src/ftxui/dom/flexbox_config.cpp
-  src/ftxui/dom/flexbox_helper.cpp
-  src/ftxui/dom/flexbox_helper.hpp
-  src/ftxui/dom/focus.cpp
-  src/ftxui/dom/frame.cpp
-  src/ftxui/dom/gauge.cpp
-  src/ftxui/dom/graph.cpp
-  src/ftxui/dom/gridbox.cpp
-  src/ftxui/dom/hbox.cpp
-  src/ftxui/dom/hyperlink.cpp
-  src/ftxui/dom/inverted.cpp
-  src/ftxui/dom/italic.cpp
-  src/ftxui/dom/linear_gradient.cpp
-  src/ftxui/dom/node.cpp
-  src/ftxui/dom/node_decorator.cpp
-  src/ftxui/dom/paragraph.cpp
-  src/ftxui/dom/reflect.cpp
-  src/ftxui/dom/scroll_indicator.cpp
-  src/ftxui/dom/selection.cpp
-  src/ftxui/dom/separator.cpp
-  src/ftxui/dom/size.cpp
-  src/ftxui/dom/spinner.cpp
-  src/ftxui/dom/strikethrough.cpp
-  src/ftxui/dom/table.cpp
-  src/ftxui/dom/text.cpp
-  src/ftxui/dom/underlined.cpp
-  src/ftxui/dom/underlined_double.cpp
-  src/ftxui/dom/util.cpp
-  src/ftxui/dom/vbox.cpp
-)
-
-add_library(component
-  include/ftxui/ftxui.hpp
-  include/ftxui/component/animation.hpp
-  include/ftxui/component/app.hpp
-  include/ftxui/component/captured_mouse.hpp
-  include/ftxui/component/component.hpp
-  include/ftxui/component/component_base.hpp
-  include/ftxui/component/component_options.hpp
-  include/ftxui/component/event.hpp
-  include/ftxui/component/loop.hpp
-  include/ftxui/component/mouse.hpp
-  include/ftxui/component/receiver.hpp
-  include/ftxui/component/screen_interactive.hpp
-  include/ftxui/component/task.hpp
-  include/ftxui/util/export.hpp
-  src/ftxui/component/animation.cpp
-  src/ftxui/component/button.cpp
-  src/ftxui/component/catch_event.cpp
-  src/ftxui/component/checkbox.cpp
-  src/ftxui/component/collapsible.cpp
-  src/ftxui/component/component.cpp
-  src/ftxui/component/component_options.cpp
-  src/ftxui/component/container.cpp
-  src/ftxui/component/dropdown.cpp
-  src/ftxui/component/event.cpp
-  src/ftxui/component/hoverable.cpp
-  src/ftxui/component/input.cpp
-  src/ftxui/component/maybe.cpp
-  src/ftxui/component/menu.cpp
-  src/ftxui/component/modal.cpp
-  src/ftxui/component/radiobox.cpp
-  src/ftxui/component/renderer.cpp
-  src/ftxui/component/resizable_split.cpp
-  src/ftxui/component/app.cpp
-  src/ftxui/component/slider.cpp
-  src/ftxui/component/task.cpp
-  src/ftxui/component/task_internal.hpp
-  src/ftxui/component/task_queue.cpp
-  src/ftxui/component/task_queue.hpp
-  src/ftxui/component/task_runner.cpp
-  src/ftxui/component/task_runner.hpp
-  src/ftxui/component/terminal_input_parser.cpp
-  src/ftxui/component/terminal_input_parser.hpp
-  src/ftxui/component/util.cpp
-  src/ftxui/component/window.cpp
-)
-
-target_link_libraries(dom PUBLIC screen)
-target_link_libraries(component PUBLIC dom)
-
-add_library(ftxui INTERFACE)
-target_link_libraries(ftxui INTERFACE component)
-add_library(ftxui::ftxui ALIAS ftxui)
-
-include(cmake/ftxui_set_options.cmake)
-ftxui_set_options(screen)
-ftxui_set_options(dom)
-ftxui_set_options(component)
-
-set_target_properties(screen dom component PROPERTIES
-  SOVERSION ${PROJECT_VERSION_MAJOR}
-)
-
-include(cmake/ftxui_coverage.cmake)
-ftxui_check_coverage(screen)
-ftxui_check_coverage(dom)
-ftxui_check_coverage(component)
-
-include(cmake/ftxui_test.cmake)
-include(cmake/ftxui_benchmark.cmake)
-include(cmake/ftxui_fuzzer.cmake)
-include(cmake/iwyu.cmake)
-include(cmake/ftxui_export.cmake)
-include(cmake/ftxui_install.cmake)
-include(cmake/ftxui_package.cmake)
-include(cmake/ftxui_modules.cmake)
-
-add_subdirectory(examples)
-add_subdirectory(doc)
-
-# You can generate ./examples_modules/ by running
-# ./tools/generate_examples_modules.sh
-if(FTXUI_BUILD_MODULES AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples_modules/CMakeLists.txt")
-  add_subdirectory(examples_modules)
+set(__top_level ON)
+if("x${CMAKE_SOURCE_DIR}" STREQUAL "x${PROJECT_SOURCE_DIR}")
+    message("FTXUI: Building as a top-level project.")
+else()
+    set(__top_level OFF)
+    message("FTXUI: Building as a subproject.")
 endif()
 
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples_ftxui_hpp/CMakeLists.txt")
-  add_subdirectory(examples_ftxui_hpp)
+option(FTXUI_BUILD_SHARED "Build shared library edition of FTXUI." ON)
+option(FTXUI_BUILD_STATIC "Build static library edition of FTXUI." ON)
+option(FTXUI_BUILD_MODULES "Build the C++20 modules edition of FTXUI." OFF)
+option(FTXUI_INSTALL "Enable installation for FTXUI." OFF)
+if(NOT FTXUI_BUILD_SHARED AND NOT FTXUI_BUILD_STATIC)
+    message(SEND_ERROR "You MUST build either the shared library or the static library or both of them!")
+endif()
+
+set(__targets)
+if(FTXUI_BUILD_SHARED)
+    add_library(${PROJECT_NAME}_shared SHARED)
+    add_library(${PROJECT_NAME}::${PROJECT_NAME}_shared ALIAS ${PROJECT_NAME}_shared)
+    set_target_properties(${PROJECT_NAME}_shared PROPERTIES OUTPUT_NAME ${PROJECT_NAME})
+    if(WIN32)
+        target_sources(${PROJECT_NAME}_shared PRIVATE ${PROJECT_NAME}.rc)
+    endif()
+    list(APPEND __targets ${PROJECT_NAME}_shared)
+endif()
+if(FTXUI_BUILD_STATIC)
+    add_library(${PROJECT_NAME}_static STATIC)
+    add_library(${PROJECT_NAME}::${PROJECT_NAME}_static ALIAS ${PROJECT_NAME}_static)
+    list(APPEND __targets ${PROJECT_NAME}_static)
+endif()
+if(FTXUI_BUILD_SHARED AND NOT FTXUI_BUILD_STATIC)
+    add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME}_shared)
+endif()
+if(FTXUI_BUILD_STATIC AND NOT FTXUI_BUILD_SHARED)
+    add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME}_static)
+endif()
+
+include(GNUInstallDirs)
+file(GLOB_RECURSE __sources LIST_DIRECTORIES false CONFIGURE_DEPENDS
+    "include/ftxui/*.hpp"
+    "src/ftxui/*.hpp"
+    "src/ftxui/*.cpp"
+)
+foreach(__target IN LISTS __targets)
+    target_sources(${__target} PRIVATE ${__sources})
+    target_include_directories(${__target}
+        PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    # The original FTXUI ships three separate libraries (screen/dom/component)
+    # and marks each library's exported symbols with FTXUI_EXPORT(<component>),
+    # resolved via IS_FTXUI_<component>_IMPL. Merging them into a single target
+    # only requires defining all three implementation macros at once, so every
+    # FTXUI_EXPORT(...) annotation expands to the export annotation unchanged;
+    # this part needs no header edits.
+    target_compile_definitions(${__target} PRIVATE
+        IS_FTXUI_SCREEN_IMPL=1
+        IS_FTXUI_DOM_IMPL=1
+        IS_FTXUI_COMPONENT_IMPL=1
+    )
+    # The shared library exports its public symbols through the existing
+    # FTXUI_EXPORT(...) machinery: COMPONENT_BUILD (PUBLIC, so consumers see the
+    # matching dllimport/visibility annotation) under hidden default visibility.
+    # Only the static library leaves COMPONENT_BUILD undefined so its annotations
+    # are empty.
+    #
+    # Two headers had to be massaged so this also compiles on MSVC, whose
+    # __declspec(dllexport) is stricter than GCC/Clang visibility attributes:
+    #   * include/ftxui/component/event.hpp - MSVC C2487 fires on every
+    #     declarator after the first in a multi-declarator static-member
+    #     statement of a dllexport class (e.g. `static const Event F1, F2, ...;`).
+    #     Each such statement is written one declarator per statement instead.
+    #   * include/ftxui/dom/node.hpp - the `friend Render(...)` declaration is
+    #     annotated with FTXUI_EXPORT(DOM) to match the exported namespace-scope
+    #     declaration below it (MSVC C2375 otherwise).
+    get_target_property(__type ${__target} TYPE)
+    if(NOT "x${__type}" STREQUAL "xSTATIC_LIBRARY")
+        target_compile_definitions(${__target} PUBLIC COMPONENT_BUILD)
+    endif()
+    # FTXUI sources contain UTF-8 literals; MSVC must be told to decode them as
+    # UTF-8 regardless of whether this is a top-level or subproject build.
+    if(MSVC)
+        target_compile_options(${__target} PRIVATE "/utf-8")
+    endif()
+    if(__top_level)
+        if(WIN32)
+            target_compile_definitions(${__target} PRIVATE
+                UNICODE _UNICODE
+                NOMINMAX
+                WIN32_LEAN_AND_MEAN
+            )
+        endif()
+        if(MSVC)
+            target_compile_options(${__target} PRIVATE
+                /Zc:__cplusplus
+                $<$<NOT:$<CONFIG:Debug>>:/Gw /Gy /Zc:inline>
+            )
+            target_link_options(${__target} PRIVATE
+                $<$<NOT:$<CONFIG:Debug>>:/OPT:REF /OPT:ICF>
+            )
+        else()
+            target_compile_options(${__target} PRIVATE
+                $<$<NOT:$<CONFIG:Debug>>:-ffunction-sections -fdata-sections>
+            )
+            if(APPLE)
+                target_link_options(${__target} PRIVATE
+                    $<$<NOT:$<CONFIG:Debug>>:-Wl,-dead_strip>
+                )
+            else()
+                target_link_options(${__target} PRIVATE
+                    $<$<NOT:$<CONFIG:Debug>>:-Wl,--gc-sections>
+                )
+            endif()
+        endif()
+    endif()
+    set_target_properties(${__target} PROPERTIES VERSION ${PROJECT_VERSION})
+    if(NOT "x${__type}" STREQUAL "xSTATIC_LIBRARY")
+        set_target_properties(${__target} PROPERTIES SOVERSION ${PROJECT_VERSION_MAJOR})
+    endif()
+    if(FTXUI_INSTALL)
+        install(TARGETS ${__target}
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        )
+    endif()
+endforeach()
+
+# C++20 modules. The module interface units only forward the public headers
+# via #include <ftxui/...>, so they link to the base library for symbols and
+# inherit its public include directory.
+if(FTXUI_BUILD_MODULES)
+    set(__module_base)
+    if(TARGET ${PROJECT_NAME}::${PROJECT_NAME}_shared)
+        set(__module_base ${PROJECT_NAME}::${PROJECT_NAME}_shared)
+    elseif(TARGET ${PROJECT_NAME}::${PROJECT_NAME}_static)
+        set(__module_base ${PROJECT_NAME}::${PROJECT_NAME}_static)
+    else()
+        message(SEND_ERROR
+            "FTXUI_BUILD_MODULES requires a base library; "
+            "enable FTXUI_BUILD_SHARED or FTXUI_BUILD_STATIC.")
+    endif()
+
+    add_library(${PROJECT_NAME}-modules)
+    add_library(${PROJECT_NAME}::modules ALIAS ${PROJECT_NAME}-modules)
+    target_sources(${PROJECT_NAME}-modules
+        PUBLIC FILE_SET CXX_MODULES FILES
+            src/ftxui/ftxui.cppm
+            src/ftxui/component.cppm
+            src/ftxui/dom.cppm
+            src/ftxui/screen.cppm
+            src/ftxui/util.cppm
+    )
+    target_link_libraries(${PROJECT_NAME}-modules PUBLIC ${__module_base})
+    target_compile_features(${PROJECT_NAME}-modules PUBLIC cxx_std_20)
+    # TODO: Explain why this is needed (kept from upstream).
+    if(CMAKE_COMPILER_IS_GNUCXX)
+        target_compile_options(${PROJECT_NAME}-modules PUBLIC -fmodules-ts)
+    endif()
+
+    if(FTXUI_INSTALL)
+        install(TARGETS ${PROJECT_NAME}-modules
+            FILE_SET CXX_MODULES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ftxui
+        )
+    endif()
+endif()
+
+if(FTXUI_INSTALL)
+    install(DIRECTORY include/ftxui
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        FILES_MATCHING PATTERN "*.hpp"
+    )
 endif()
